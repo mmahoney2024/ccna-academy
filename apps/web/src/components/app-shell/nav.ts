@@ -24,7 +24,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/exam", label: "Exam", Icon: IconExam },
   { href: "/flashcards", label: "Flashcards", Icon: IconFlashcards, upcoming: true },
   { href: "/subnetting", label: "Subnetting", Icon: IconSubnet },
-  { href: "/cli", label: "CLI Lab", Icon: IconCli, upcoming: true },
+  { href: "/cli", label: "CLI Lab", Icon: IconCli },
   { href: "/progress", label: "Progress", Icon: IconProgress },
   { href: "/settings", label: "Settings", Icon: IconSettings },
 ];
