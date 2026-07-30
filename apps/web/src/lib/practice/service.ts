@@ -14,7 +14,7 @@ import {
 } from "@/lib/questions/render";
 import { getTopicStats, recordOutcomes } from "@/lib/adaptive/metrics";
 
-export type PracticeMode = "PRACTICE" | "DAILY20";
+export type PracticeMode = "PRACTICE" | "DAILY20" | "MISTAKES";
 
 function randomSeed(): number {
   return Math.floor(Math.random() * 2 ** 31);
@@ -117,7 +117,7 @@ export async function getPracticeForRunner(
   sessionId: string
 ): Promise<PracticeSessionData | null> {
   const session = await prisma.studySession.findFirst({
-    where: { id: sessionId, userId, mode: { in: ["PRACTICE", "DAILY20"] } },
+    where: { id: sessionId, userId, mode: { in: ["PRACTICE", "DAILY20", "MISTAKES"] } },
     select: { id: true, mode: true, status: true, configJson: true },
   });
   if (!session || !session.configJson) return null;
@@ -156,7 +156,7 @@ export async function answerPractice(input: {
   const { userId, sessionId, questionId, selectedIds } = input;
 
   const session = await prisma.studySession.findFirst({
-    where: { id: sessionId, userId, mode: { in: ["PRACTICE", "DAILY20"] } },
+    where: { id: sessionId, userId, mode: { in: ["PRACTICE", "DAILY20", "MISTAKES"] } },
     select: { id: true, configJson: true },
   });
   if (!session || !session.configJson) return null;
@@ -225,4 +225,93 @@ export async function answerPractice(input: {
   }
 
   return { correct, correctOptionIds: key.correctOptionIds, explanation };
+}
+
+/**
+ * Question ids whose most recent attempt was incorrect (newest first), each with
+ * the generator seed from that attempt so generated questions can be re-created
+ * as the exact instance the learner missed.
+ */
+async function latestIncorrect(
+  userId: string
+): Promise<{ questionId: string; seed: number | null }[]> {
+  const attempts = await prisma.attempt.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    select: { questionId: true, isCorrect: true, generatorSeed: true },
+  });
+  const seen = new Set<string>();
+  const missed: { questionId: string; seed: number | null }[] = [];
+  for (const a of attempts) {
+    if (seen.has(a.questionId)) continue;
+    seen.add(a.questionId);
+    if (!a.isCorrect) {
+      missed.push({
+        questionId: a.questionId,
+        seed: a.generatorSeed ? Number(a.generatorSeed) : null,
+      });
+    }
+  }
+  return missed;
+}
+
+/** How many questions the learner would review in a "mistakes" session. */
+export async function countMistakes(userId: string): Promise<number> {
+  return (await latestIncorrect(userId)).length;
+}
+
+/** Build a practice session from the questions the learner most recently got
+ *  wrong. Returns null if there are none. */
+export async function startMistakesPractice(
+  userId: string,
+  limit = 20
+): Promise<StartedPractice | null> {
+  const missed = await latestIncorrect(userId);
+  if (missed.length === 0) return null;
+
+  const rows = (await prisma.question.findMany({
+    where: { id: { in: missed.map((m) => m.questionId) }, isActive: true },
+    select: QUESTION_SELECT,
+  })) as QuestionRow[];
+  const byId = new Map(
+    rows
+      .filter((q) => q.kind !== "GENERATED" || (q.generatorKey && hasGenerator(q.generatorKey)))
+      .map((r) => [r.id, r])
+  );
+
+  // Preserve newest-missed order, cap at limit.
+  const chosen = missed
+    .map((m) => byId.get(m.questionId))
+    .filter((r): r is QuestionRow => Boolean(r))
+    .slice(0, limit);
+  if (chosen.length === 0) return null;
+
+  const seedByQuestion = new Map(missed.map((m) => [m.questionId, m.seed]));
+  const titles = await domainTitleMap();
+  const seeds: Record<string, number> = {};
+  for (const row of chosen) {
+    if (row.kind === "GENERATED") {
+      seeds[row.id] = seedByQuestion.get(row.id) ?? randomSeed();
+    }
+  }
+
+  const questions = chosen.map((row) => toExamQuestion(row, titles, seeds[row.id]));
+  const config: SessionConfig = {
+    questionIds: chosen.map((q) => q.id),
+    seeds,
+    domainCodes: null,
+  };
+
+  const session = await prisma.studySession.create({
+    data: {
+      userId,
+      mode: "MISTAKES",
+      status: "IN_PROGRESS",
+      totalQuestions: questions.length,
+      configJson: JSON.stringify(config),
+    },
+    select: { id: true },
+  });
+
+  return { sessionId: session.id, mode: "MISTAKES", questions };
 }

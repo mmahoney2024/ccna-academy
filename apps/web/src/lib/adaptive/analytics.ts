@@ -65,7 +65,7 @@ export async function getProgress(userId: string): Promise<ProgressData> {
         _max: { scorePct: true },
       }),
       prisma.studySession.count({
-        where: { userId, mode: { in: ["PRACTICE", "DAILY20"] } },
+        where: { userId, mode: { in: ["PRACTICE", "DAILY20", "MISTAKES"] } },
       }),
       prisma.attempt.count({ where: { userId } }),
       prisma.attempt.count({ where: { userId, isCorrect: true } }),

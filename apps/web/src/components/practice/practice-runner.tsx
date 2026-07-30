@@ -16,12 +16,13 @@ interface AnswerResult {
 
 export interface PracticeData {
   sessionId: string;
-  mode: "PRACTICE" | "DAILY20";
+  mode: "PRACTICE" | "DAILY20" | "MISTAKES";
   questions: ExamQuestion[];
 }
 
 export function PracticeRunner({ data }: { data: PracticeData }) {
-  const { sessionId, questions } = data;
+  const { sessionId, mode, questions } = data;
+  const isMistakes = mode === "MISTAKES";
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
   const [result, setResult] = useState<AnswerResult | null>(null);
@@ -84,23 +85,25 @@ export function PracticeRunner({ data }: { data: PracticeData }) {
           <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-primary text-primary">
             <span className="text-2xl font-bold">{pct}%</span>
           </div>
-          <h2 className="text-lg font-semibold text-foreground">Practice complete</h2>
+          <h2 className="text-lg font-semibold text-foreground">
+            {isMistakes ? "Mistakes reviewed" : "Practice complete"}
+          </h2>
           <p className="text-sm text-muted-foreground">
             {correctCount} of {questions.length} correct. Your topic mastery has
             been updated.
           </p>
-          <div className="mt-2 flex gap-3">
+          <div className="mt-2 flex flex-wrap justify-center gap-3">
             <Link
-              href="/practice"
+              href={isMistakes ? "/history" : "/practice"}
               className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
             >
-              Practice again
+              {isMistakes ? "Back to history" : "Practice again"}
             </Link>
             <Link
-              href="/progress"
+              href={`/exam/${sessionId}/results`}
               className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              View progress
+              Review answers
             </Link>
           </div>
         </Card>

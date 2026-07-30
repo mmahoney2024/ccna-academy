@@ -40,8 +40,13 @@ export default async function ExamResultsPage({
   if (!user) return null;
 
   const session = await prisma.studySession.findFirst({
-    where: { id: params.id, userId: user.id, mode: "EXAM" },
+    where: {
+      id: params.id,
+      userId: user.id,
+      mode: { in: ["EXAM", "PRACTICE", "DAILY20", "MISTAKES"] },
+    },
     select: {
+      mode: true,
       status: true,
       scorePct: true,
       correctCount: true,
@@ -50,6 +55,8 @@ export default async function ExamResultsPage({
     },
   });
   if (!session || session.status !== "COMPLETED") notFound();
+
+  const isExam = session.mode === "EXAM";
 
   const [attempts, domains] = await Promise.all([
     prisma.attempt.findMany({
@@ -140,17 +147,30 @@ export default async function ExamResultsPage({
   const scorePct = session.scorePct ?? 0;
   const passed = session.passed ?? false;
 
+  const titleByMode: Record<string, string> = {
+    EXAM: "Exam results",
+    PRACTICE: "Practice review",
+    DAILY20: "Daily 20 review",
+    MISTAKES: "Mistakes review",
+  };
+  const title = titleByMode[session.mode] ?? "Session review";
+  const backHref = isExam ? "/exam" : "/history";
+  const backLabel = isExam ? "New exam" : "Back to history";
+
+  // Ring color: exam uses pass/fail; other modes use a neutral score threshold.
+  const ringGood = isExam ? passed : scorePct >= 80;
+
   return (
     <>
       <PageHeader
-        title="Exam results"
+        title={title}
         subtitle={`${session.correctCount ?? 0} of ${session.totalQuestions ?? 0} correct`}
         actions={
           <Link
-            href="/exam"
+            href={backHref}
             className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            New exam
+            {backLabel}
           </Link>
         }
       />
@@ -158,19 +178,27 @@ export default async function ExamResultsPage({
       <Card className="mb-8 flex flex-col items-center gap-3 py-8 text-center">
         <div
           className={`flex h-28 w-28 flex-col items-center justify-center rounded-full border-4 ${
-            passed ? "border-success text-success" : "border-danger text-danger"
+            ringGood ? "border-success text-success" : "border-danger text-danger"
           }`}
         >
           <span className="text-3xl font-bold">{Math.round(scorePct)}%</span>
         </div>
-        <span
-          className={`rounded-full px-3 py-1 text-sm font-semibold ${
-            passed ? "bg-success/15 text-success" : "bg-danger/15 text-danger"
-          }`}
-        >
-          {passed ? "Passed" : "Not passed"}
-        </span>
-        <p className="text-xs text-muted-foreground">Pass mark 80%</p>
+        {isExam ? (
+          <>
+            <span
+              className={`rounded-full px-3 py-1 text-sm font-semibold ${
+                passed ? "bg-success/15 text-success" : "bg-danger/15 text-danger"
+              }`}
+            >
+              {passed ? "Passed" : "Not passed"}
+            </span>
+            <p className="text-xs text-muted-foreground">Pass mark 80%</p>
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            {session.correctCount ?? 0} correct · {(session.totalQuestions ?? 0) - (session.correctCount ?? 0)} to revisit
+          </p>
+        )}
       </Card>
 
       <section className="mb-8">

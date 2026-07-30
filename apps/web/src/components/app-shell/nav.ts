@@ -4,6 +4,7 @@ import {
   IconDashboard,
   IconExam,
   IconFlashcards,
+  IconHistory,
   IconPractice,
   IconProgress,
   IconSettings,
@@ -28,5 +29,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/cli", label: "CLI Lab", Icon: IconCli },
   { href: "/tutor", label: "AI Tutor", Icon: IconTutor },
   { href: "/progress", label: "Progress", Icon: IconProgress },
+  { href: "/history", label: "History", Icon: IconHistory },
   { href: "/settings", label: "Settings", Icon: IconSettings },
 ];
