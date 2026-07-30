@@ -42,18 +42,28 @@ export interface FlashcardCounts {
   total: number;
   due: number;
   fresh: number;
+  /** Starter cards available that the user hasn't added yet. */
+  newStarter: number;
 }
 
 export async function getFlashcardCounts(userId: string): Promise<FlashcardCounts> {
   const now = new Date();
-  const [total, due, fresh] = await Promise.all([
+  const [total, due, fresh, starterSeeded] = await Promise.all([
     prisma.flashcard.count({ where: { userId, status: { not: "SUSPENDED" } } }),
     prisma.flashcard.count({
       where: { userId, status: { not: "SUSPENDED" }, dueAt: { lte: now } },
     }),
     prisma.flashcard.count({ where: { userId, status: "NEW" } }),
+    prisma.flashcard.count({
+      where: { userId, source: { startsWith: STARTER_PREFIX } },
+    }),
   ]);
-  return { total, due, fresh };
+  return {
+    total,
+    due,
+    fresh,
+    newStarter: Math.max(0, STARTER_DECK.length - starterSeeded),
+  };
 }
 
 export interface ReviewCardData {

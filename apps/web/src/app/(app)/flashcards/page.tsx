@@ -6,6 +6,7 @@ import {
 import { Card, PageHeader, StatTile } from "@/components/ui";
 import { FlashcardReview } from "@/components/flashcards/flashcard-review";
 import { AddStarterDeck } from "@/components/flashcards/add-starter-deck";
+import { STARTER_DECK } from "@/lib/flashcards/starter-deck";
 
 export const dynamic = "force-dynamic";
 
@@ -25,9 +26,9 @@ export default async function FlashcardsPage() {
         <Card className="flex flex-col items-center gap-4 py-16 text-center">
           <span className="text-4xl">🗂️</span>
           <p className="max-w-md text-sm text-muted-foreground">
-            Get started with a deck of {22} core CCNA concept cards. Reviews are
-            scheduled with the SM-2 algorithm — cards you find hard come back
-            sooner, ones you know drift further out.
+            Get started with a deck of {STARTER_DECK.length} core CCNA concept
+            cards. Reviews are scheduled with the SM-2 algorithm — cards you find
+            hard come back sooner, ones you know drift further out.
           </p>
           <AddStarterDeck />
         </Card>
@@ -49,6 +50,17 @@ export default async function FlashcardsPage() {
         <StatTile label="Total cards" value={String(counts.total)} />
         <StatTile label="New" value={String(counts.fresh)} />
       </section>
+
+      {counts.newStarter > 0 && (
+        <Card className="mb-8 flex flex-col gap-3 border-primary/30 bg-primary/5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">
+            {counts.newStarter} new concept{counts.newStarter === 1 ? "" : "s"}{" "}
+            {counts.newStarter === 1 ? "card is" : "cards are"} available to add to
+            your deck.
+          </p>
+          <AddStarterDeck label={`Add ${counts.newStarter} new cards`} />
+        </Card>
+      )}
 
       {due.length > 0 ? (
         <FlashcardReview cards={due} />
