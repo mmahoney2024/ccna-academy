@@ -2,10 +2,105 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  color-scheme: light dark;
+/*
+ * Design tokens (Milestone 4).
+ * Semantic colors as HSL triplets so Tailwind can apply alpha via
+ * `hsl(var(--token) / <alpha-value>)`. Cisco-adjacent networking palette —
+ * deep blue primary, teal accent, slate neutrals — no Cisco trademarks.
+ */
+@layer base {
+  :root {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+      Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo,
+      Consolas, "Liberation Mono", monospace;
+
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --muted: 210 40% 94%;
+    --muted-foreground: 215 16% 42%;
+
+    --border: 214 32% 88%;
+    --input: 214 32% 84%;
+
+    --primary: 221 83% 53%;
+    --primary-foreground: 210 40% 98%;
+
+    --accent: 174 72% 38%;
+    --accent-foreground: 174 90% 97%;
+
+    --success: 142 71% 40%;
+    --warning: 38 92% 48%;
+    --danger: 0 72% 51%;
+
+    --ring: 221 83% 53%;
+
+    --radius: 0.5rem;
+
+    /* Per-domain hues for the blueprint overview. */
+    --domain-1: 221 83% 53%;
+    --domain-2: 174 72% 40%;
+    --domain-3: 262 83% 62%;
+    --domain-4: 38 92% 50%;
+    --domain-5: 340 75% 55%;
+    --domain-6: 152 60% 42%;
+  }
+
+  .dark {
+    --background: 222 47% 9%;
+    --foreground: 210 40% 96%;
+
+    --card: 222 44% 13%;
+    --card-foreground: 210 40% 96%;
+
+    --muted: 217 33% 18%;
+    --muted-foreground: 215 20% 65%;
+
+    --border: 217 33% 22%;
+    --input: 217 33% 26%;
+
+    --primary: 217 91% 60%;
+    --primary-foreground: 222 47% 11%;
+
+    --accent: 174 66% 47%;
+    --accent-foreground: 180 90% 10%;
+
+    --success: 142 65% 47%;
+    --warning: 38 92% 55%;
+    --danger: 0 72% 60%;
+
+    --ring: 217 91% 60%;
+
+    --domain-1: 217 91% 62%;
+    --domain-2: 174 66% 50%;
+    --domain-3: 262 83% 70%;
+    --domain-4: 38 92% 58%;
+    --domain-5: 340 75% 63%;
+    --domain-6: 152 55% 50%;
+  }
 }
 
-body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+@layer base {
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+  }
+
+  /* Respect reduced-motion at the platform level. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
 }

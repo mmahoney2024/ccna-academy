@@ -53,7 +53,7 @@ export function CredentialsForm({ mode }: { mode: Mode }) {
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
       {errors.length > 0 && (
-        <ul className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+        <ul className="rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
           {errors.map((e) => (
             <li key={e}>{e}</li>
           ))}
@@ -61,19 +61,20 @@ export function CredentialsForm({ mode }: { mode: Mode }) {
       )}
 
       {isRegister && (
-        <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
-          Display name <span className="font-normal text-slate-400">(optional)</span>
+        <label className="flex flex-col gap-1 text-sm font-medium text-foreground">
+          Display name{" "}
+          <span className="font-normal text-muted-foreground">(optional)</span>
           <input
             type="text"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             autoComplete="name"
-            className="rounded-md border border-slate-300 px-3 py-2 text-base font-normal outline-none focus:border-slate-500"
+            className="rounded-md border border-input bg-background px-3 py-2 text-base font-normal text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
           />
         </label>
       )}
 
-      <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+      <label className="flex flex-col gap-1 text-sm font-medium text-foreground">
         Email
         <input
           type="email"
@@ -81,11 +82,11 @@ export function CredentialsForm({ mode }: { mode: Mode }) {
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
           required
-          className="rounded-md border border-slate-300 px-3 py-2 text-base font-normal outline-none focus:border-slate-500"
+          className="rounded-md border border-input bg-background px-3 py-2 text-base font-normal text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
         />
       </label>
 
-      <label className="flex flex-col gap-1 text-sm font-medium text-slate-700">
+      <label className="flex flex-col gap-1 text-sm font-medium text-foreground">
         Password
         <input
           type="password"
@@ -93,14 +94,14 @@ export function CredentialsForm({ mode }: { mode: Mode }) {
           onChange={(e) => setPassword(e.target.value)}
           autoComplete={isRegister ? "new-password" : "current-password"}
           required
-          className="rounded-md border border-slate-300 px-3 py-2 text-base font-normal outline-none focus:border-slate-500"
+          className="rounded-md border border-input bg-background px-3 py-2 text-base font-normal text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-ring/30"
         />
       </label>
 
       <button
         type="submit"
         disabled={pending}
-        className="mt-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-700 disabled:opacity-50"
+        className="mt-2 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90 disabled:opacity-50"
       >
         {pending
           ? "Please wait…"
@@ -109,18 +110,18 @@ export function CredentialsForm({ mode }: { mode: Mode }) {
             : "Sign in"}
       </button>
 
-      <p className="text-center text-sm text-slate-500">
+      <p className="text-center text-sm text-muted-foreground">
         {isRegister ? (
           <>
             Already have an account?{" "}
-            <Link href="/login" className="font-medium text-slate-900 underline">
+            <Link href="/login" className="font-medium text-primary hover:underline">
               Sign in
             </Link>
           </>
         ) : (
           <>
             Need an account?{" "}
-            <Link href="/register" className="font-medium text-slate-900 underline">
+            <Link href="/register" className="font-medium text-primary hover:underline">
               Create one
             </Link>
           </>
