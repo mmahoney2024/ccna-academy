@@ -7,6 +7,8 @@ dist/
 .next/
 out/
 .turbo/
+next-env.d.ts
+*.tsbuildinfo
 
 # Prisma / local SQLite databases
 packages/db/prisma/*.db

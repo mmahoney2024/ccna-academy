@@ -38,6 +38,8 @@ model User {
   updatedAt DateTime @updatedAt
 
   settings           Settings?
+  sessions           Session[]
+  accounts           Account[]
   attempts           Attempt[]
   studySessions      StudySession[]
   flashcards         Flashcard[]
@@ -46,6 +48,54 @@ model User {
   performanceMetrics PerformanceMetric[]
 
   @@index([email])
+}
+
+/// A server-side login session. The cookie carries an opaque random token; only
+/// its SHA-256 hash is stored here (hashedToken), so a database leak does not
+/// expose usable session tokens. Expired rows are pruned lazily on lookup.
+model Session {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  hashedToken String   @unique
+  expiresAt   DateTime
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+/// A linked authentication provider for a user. Local email/password auth uses
+/// provider "credentials" (secret stays in User.passwordHash; token fields
+/// null). OAuth/OIDC providers (Milestone 3+) populate the token fields without
+/// a schema change. Modeled after the NextAuth/Auth.js account shape so an
+/// adapter can be dropped in later.
+model Account {
+  id                String @id @default(cuid())
+  userId            String
+  user              User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// "credentials" | "google" | "github" | ...
+  provider          String
+  providerAccountId String
+  /// "credentials" | "oauth" | "oidc" | "email"
+  type              String @default("credentials")
+
+  accessToken  String?
+  refreshToken String?
+  idToken      String?
+  tokenType    String?
+  scope        String?
+  /// Provider token expiry, epoch seconds.
+  expiresAt    Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
 }
 
 /// One row per user. Catch-all app preferences live in preferencesJson so new
