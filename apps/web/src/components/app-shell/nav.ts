@@ -21,7 +21,7 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", Icon: IconDashboard },
   { href: "/practice", label: "Practice", Icon: IconPractice, upcoming: true },
-  { href: "/exam", label: "Exam", Icon: IconExam, upcoming: true },
+  { href: "/exam", label: "Exam", Icon: IconExam },
   { href: "/flashcards", label: "Flashcards", Icon: IconFlashcards, upcoming: true },
   { href: "/subnetting", label: "Subnetting", Icon: IconSubnet, upcoming: true },
   { href: "/cli", label: "CLI Lab", Icon: IconCli, upcoming: true },

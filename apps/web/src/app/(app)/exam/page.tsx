@@ -1,12 +1,23 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { prisma } from "@/lib/db";
+import { PageHeader } from "@/components/ui";
+import { ExamSetup } from "@/components/exam/exam-setup";
 
-export default function ExamPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ExamPage() {
+  const domains = await prisma.topic.findMany({
+    where: { level: 0 },
+    orderBy: { order: "asc" },
+    select: { code: true, title: true },
+  });
+
   return (
-    <ComingSoon
-      title="Exam"
-      subtitle="Full-length, timed exams in a calm test-day interface."
-      milestone="Milestone 5 · Exam engine"
-      description="The exam navigator, countdown timer, review flow, and scored results arrive with the exam engine."
-    />
+    <>
+      <PageHeader
+        title="Exam"
+        subtitle="Full-length, timed practice in a calm test-day interface."
+      />
+      <ExamSetup domains={domains} />
+    </>
   );
 }

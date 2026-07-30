@@ -5,6 +5,7 @@ import {
   EXAM_CODE,
   type BlueprintNode,
 } from "./data/ccna-200-301-blueprint.js";
+import { AUTHORED_QUESTIONS } from "./data/authored-questions.js";
 
 const prisma = new PrismaClient();
 
@@ -85,8 +86,69 @@ async function seedBlueprint(): Promise<void> {
   );
 }
 
+async function seedAuthoredQuestions(): Promise<void> {
+  const topics = await prisma.topic.findMany({ select: { id: true, code: true } });
+  const topicIdByCode = new Map(topics.map((t) => [t.code, t.id]));
+
+  let count = 0;
+  for (const q of AUTHORED_QUESTIONS) {
+    const topicId = topicIdByCode.get(q.topicCode);
+    if (!topicId) {
+      throw new Error(
+        `Question "${q.slug}" references unknown topic code "${q.topicCode}".`
+      );
+    }
+    if (!q.options.some((o) => o.correct)) {
+      throw new Error(`Question "${q.slug}" has no correct option.`);
+    }
+
+    // Upsert the question by slug, then replace its answers so re-seeding is
+    // idempotent without duplicating answer rows.
+    await prisma.$transaction(async (tx) => {
+      const question = await tx.question.upsert({
+        where: { slug: q.slug },
+        create: {
+          slug: q.slug,
+          topicId,
+          kind: "AUTHORED",
+          format: q.format,
+          prompt: q.prompt,
+          explanation: q.explanation,
+          difficulty: q.difficulty,
+          isActive: true,
+          source: "seed-authored",
+        },
+        update: {
+          topicId,
+          format: q.format,
+          prompt: q.prompt,
+          explanation: q.explanation,
+          difficulty: q.difficulty,
+          isActive: true,
+          source: "seed-authored",
+        },
+        select: { id: true },
+      });
+
+      await tx.answer.deleteMany({ where: { questionId: question.id } });
+      await tx.answer.createMany({
+        data: q.options.map((opt, i) => ({
+          questionId: question.id,
+          text: opt.text,
+          isCorrect: opt.correct,
+          order: i,
+        })),
+      });
+    });
+    count += 1;
+  }
+
+  console.log(`Seeded ${count} authored placeholder questions.`);
+}
+
 async function main(): Promise<void> {
   await seedBlueprint();
+  await seedAuthoredQuestions();
 }
 
 main()

@@ -168,6 +168,10 @@ model Topic {
 model Question {
   id String @id @default(cuid())
 
+  /// Stable human-authored identifier for seeded/authored questions, so re-runs
+  /// upsert in place rather than duplicating. Null for runtime-generated rows.
+  slug String? @unique
+
   topicId String
   topic   Topic  @relation(fields: [topicId], references: [id], onDelete: Restrict)
 
