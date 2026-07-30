@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
-import { Card, PageHeader, ProgressBar, StatTile } from "@/components/ui";
+import { Card, PageHeader, StatTile } from "@/components/ui";
+import { DomainCards } from "@/components/dashboard/domain-cards";
 
 export const dynamic = "force-dynamic";
 
@@ -94,49 +95,17 @@ export default async function DashboardPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {domains.map((domain, i) => {
-            const colorVar = `--domain-${i + 1}`;
-            const mastery = Math.round((masteryByTopic.get(domain.id) ?? 0) * 100);
-            return (
-              <Card key={domain.id} className="flex flex-col gap-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className="mt-0.5 h-9 w-1.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: `hsl(var(${colorVar}))` }}
-                    />
-                    <div>
-                      <p className="text-xs font-semibold text-muted-foreground">
-                        Domain {domain.code}
-                      </p>
-                      <h3 className="text-sm font-semibold leading-tight text-foreground">
-                        {domain.title}
-                      </h3>
-                    </div>
-                  </div>
-                  <span
-                    className="shrink-0 rounded-full px-2 py-0.5 text-xs font-bold"
-                    style={{
-                      backgroundColor: `hsl(var(${colorVar}) / 0.12)`,
-                      color: `hsl(var(${colorVar}))`,
-                    }}
-                  >
-                    {domain.weight}%
-                  </span>
-                </div>
-
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
-                    <span>{domain._count.children} objectives</span>
-                    <span>{mastery}% mastery</span>
-                  </div>
-                  <ProgressBar value={mastery} colorVar={colorVar} />
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+        <DomainCards
+          domains={domains.map((domain, i) => ({
+            id: domain.id,
+            code: domain.code,
+            title: domain.title,
+            weight: domain.weight,
+            objectives: domain._count.children,
+            mastery: Math.round((masteryByTopic.get(domain.id) ?? 0) * 100),
+            colorVar: `--domain-${i + 1}`,
+          }))}
+        />
       </section>
     </>
   );

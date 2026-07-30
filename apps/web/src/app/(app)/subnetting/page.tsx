@@ -1,12 +1,14 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { PageHeader } from "@/components/ui";
+import { SubnettingGame } from "@/components/subnetting/subnetting-game";
 
 export default function SubnettingPage() {
   return (
-    <ComingSoon
-      title="Subnetting"
-      subtitle="Endless subnetting drills from seeded generators."
-      milestone="Milestone 6 · Question engine"
-      description="A subnetting practice game powered by reproducible problem generators arrives with the question engine."
-    />
+    <>
+      <PageHeader
+        title="Subnetting"
+        subtitle="Endless subnetting drills — build a streak and sharpen your speed."
+      />
+      <SubnettingGame />
+    </>
   );
 }

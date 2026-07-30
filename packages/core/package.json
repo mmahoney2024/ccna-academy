@@ -8,7 +8,10 @@
   "exports": {
     ".": "./src/index.ts",
     "./auth": "./src/auth/index.ts",
-    "./exam-engine": "./src/exam-engine/index.ts"
+    "./exam-engine": "./src/exam-engine/index.ts",
+    "./rng": "./src/rng/index.ts",
+    "./subnetting": "./src/subnetting/index.ts",
+    "./question-engine": "./src/question-engine/index.ts"
   },
   "scripts": {
     "test": "vitest run",

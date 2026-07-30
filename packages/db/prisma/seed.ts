@@ -6,6 +6,7 @@ import {
   type BlueprintNode,
 } from "./data/ccna-200-301-blueprint.js";
 import { AUTHORED_QUESTIONS } from "./data/authored-questions.js";
+import { GENERATED_TEMPLATES } from "./data/generated-templates.js";
 
 const prisma = new PrismaClient();
 
@@ -146,9 +147,48 @@ async function seedAuthoredQuestions(): Promise<void> {
   console.log(`Seeded ${count} authored placeholder questions.`);
 }
 
+async function seedGeneratedTemplates(): Promise<void> {
+  const topics = await prisma.topic.findMany({ select: { id: true, code: true } });
+  const topicIdByCode = new Map(topics.map((t) => [t.code, t.id]));
+
+  let count = 0;
+  for (const tpl of GENERATED_TEMPLATES) {
+    const topicId = topicIdByCode.get(tpl.topicCode);
+    if (!topicId) {
+      throw new Error(
+        `Template "${tpl.slug}" references unknown topic code "${tpl.topicCode}".`
+      );
+    }
+    await prisma.question.upsert({
+      where: { slug: tpl.slug },
+      create: {
+        slug: tpl.slug,
+        topicId,
+        kind: "GENERATED",
+        format: "MCQ_SINGLE",
+        prompt: tpl.label,
+        generatorKey: tpl.generatorKey,
+        isActive: true,
+        source: "seed-generator",
+      },
+      update: {
+        topicId,
+        kind: "GENERATED",
+        prompt: tpl.label,
+        generatorKey: tpl.generatorKey,
+        isActive: true,
+        source: "seed-generator",
+      },
+    });
+    count += 1;
+  }
+  console.log(`Seeded ${count} generator templates.`);
+}
+
 async function main(): Promise<void> {
   await seedBlueprint();
   await seedAuthoredQuestions();
+  await seedGeneratedTemplates();
 }
 
 main()
