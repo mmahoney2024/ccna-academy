@@ -2,8 +2,10 @@ import Link from "next/link";
 import { MASTERY_LEVEL_LABEL } from "@ccna/core/adaptive";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getProgress } from "@/lib/adaptive/analytics";
+import { getGamification } from "@/lib/gamification/service";
 import { Card, PageHeader, ProgressBar, StatTile } from "@/components/ui";
 import { Reveal } from "@/components/motion";
+import { AchievementsSection } from "@/components/gamification/achievements";
 
 export const dynamic = "force-dynamic";
 
@@ -23,13 +25,16 @@ export default async function ProgressPage() {
   const user = await getCurrentUser();
   if (!user) return null;
 
-  const p = await getProgress(user.id);
+  const [p, gamification] = await Promise.all([
+    getProgress(user.id),
+    getGamification(user.id),
+  ]);
 
   if (!p.hasData) {
     return (
       <>
         <PageHeader title="Progress" subtitle="Your mastery across the exam domains." />
-        <Card className="flex flex-col items-center gap-3 py-16 text-center">
+        <Card className="mb-8 flex flex-col items-center gap-3 py-16 text-center">
           <p className="max-w-sm text-sm text-muted-foreground">
             Answer some questions and your per-topic mastery, weak areas, and
             trends will show up here.
@@ -41,6 +46,10 @@ export default async function ProgressPage() {
             Start practicing
           </Link>
         </Card>
+        <AchievementsSection
+          achievements={gamification.achievements}
+          streak={gamification.streak}
+        />
       </>
     );
   }
@@ -117,6 +126,13 @@ export default async function ProgressPage() {
           ))}
         </div>
       </section>
+
+      <div className="mt-8">
+        <AchievementsSection
+          achievements={gamification.achievements}
+          streak={gamification.streak}
+        />
+      </div>
     </>
   );
 }

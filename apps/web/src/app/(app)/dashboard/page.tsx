@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getStreak } from "@/lib/gamification/service";
 import { Card, PageHeader, StatTile } from "@/components/ui";
 import { DomainCards } from "@/components/dashboard/domain-cards";
 
@@ -37,6 +38,8 @@ export default async function DashboardPage() {
       where: { userId: user.id, dueAt: { lte: new Date() } },
     }),
   ]);
+
+  const streak = await getStreak(user.id);
 
   const masteryByTopic = new Map(metrics.map((m) => [m.topicId, m.masteryScore]));
   const overallMastery =
@@ -83,7 +86,11 @@ export default async function DashboardPage() {
         <StatTile label="Questions answered" value={String(attemptsCount)} />
         <StatTile label="Overall mastery" value={`${overallMastery}%`} />
         <StatTile label="Flashcards due" value={String(dueFlashcards)} />
-        <StatTile label="Day streak" value="0" hint="Study daily to build it" />
+        <StatTile
+          label="Day streak"
+          value={String(streak.current)}
+          hint={streak.longest > 0 ? `Best ${streak.longest}` : "Study daily to build it"}
+        />
       </section>
 
       <section>

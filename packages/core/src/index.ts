@@ -6,3 +6,4 @@ export * as questionEngine from "./question-engine/index.js";
 export * as adaptive from "./adaptive/index.js";
 export * as iosSim from "./ios-sim/index.js";
 export * as srs from "./srs/index.js";
+export * as gamification from "./gamification/index.js";
