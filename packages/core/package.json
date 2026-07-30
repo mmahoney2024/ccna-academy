@@ -13,7 +13,8 @@
     "./subnetting": "./src/subnetting/index.ts",
     "./question-engine": "./src/question-engine/index.ts",
     "./adaptive": "./src/adaptive/index.ts",
-    "./ios-sim": "./src/ios-sim/index.ts"
+    "./ios-sim": "./src/ios-sim/index.ts",
+    "./srs": "./src/srs/index.ts"
   },
   "scripts": {
     "test": "vitest run",

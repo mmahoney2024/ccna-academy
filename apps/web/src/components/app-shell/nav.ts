@@ -23,7 +23,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", Icon: IconDashboard },
   { href: "/practice", label: "Practice", Icon: IconPractice },
   { href: "/exam", label: "Exam", Icon: IconExam },
-  { href: "/flashcards", label: "Flashcards", Icon: IconFlashcards, upcoming: true },
+  { href: "/flashcards", label: "Flashcards", Icon: IconFlashcards },
   { href: "/subnetting", label: "Subnetting", Icon: IconSubnet },
   { href: "/cli", label: "CLI Lab", Icon: IconCli },
   { href: "/tutor", label: "AI Tutor", Icon: IconTutor },

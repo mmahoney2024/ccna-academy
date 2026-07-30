@@ -1,12 +1,67 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { getCurrentUser } from "@/lib/auth/session";
+import {
+  getDueCards,
+  getFlashcardCounts,
+} from "@/lib/flashcards/service";
+import { Card, PageHeader, StatTile } from "@/components/ui";
+import { FlashcardReview } from "@/components/flashcards/flashcard-review";
+import { AddStarterDeck } from "@/components/flashcards/add-starter-deck";
 
-export default function FlashcardsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function FlashcardsPage() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+
+  const counts = await getFlashcardCounts(user.id);
+
+  if (counts.total === 0) {
+    return (
+      <>
+        <PageHeader
+          title="Flashcards"
+          subtitle="Spaced-repetition review that adapts to what you forget."
+        />
+        <Card className="flex flex-col items-center gap-4 py-16 text-center">
+          <span className="text-4xl">🗂️</span>
+          <p className="max-w-md text-sm text-muted-foreground">
+            Get started with a deck of {22} core CCNA concept cards. Reviews are
+            scheduled with the SM-2 algorithm — cards you find hard come back
+            sooner, ones you know drift further out.
+          </p>
+          <AddStarterDeck />
+        </Card>
+      </>
+    );
+  }
+
+  const due = counts.due > 0 ? await getDueCards(user.id) : [];
+
   return (
-    <ComingSoon
-      title="Flashcards"
-      subtitle="Spaced-repetition review that adapts to what you forget."
-      milestone="Milestone 10 · Flashcards & SRS"
-      description="An SM-2 spaced-repetition deck, scheduled by due date and ease, ships in the flashcards milestone."
-    />
+    <>
+      <PageHeader
+        title="Flashcards"
+        subtitle="Spaced-repetition review that adapts to what you forget."
+      />
+
+      <section className="mb-8 grid grid-cols-3 gap-4">
+        <StatTile label="Due now" value={String(counts.due)} />
+        <StatTile label="Total cards" value={String(counts.total)} />
+        <StatTile label="New" value={String(counts.fresh)} />
+      </section>
+
+      {due.length > 0 ? (
+        <FlashcardReview cards={due} />
+      ) : (
+        <Card className="flex flex-col items-center gap-3 py-16 text-center">
+          <span className="text-4xl">✅</span>
+          <h2 className="text-lg font-semibold text-foreground">All caught up</h2>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            No cards are due right now. Check back later — the schedule brings
+            them around as you&apos;re about to forget.
+          </p>
+        </Card>
+      )}
+    </>
   );
 }
