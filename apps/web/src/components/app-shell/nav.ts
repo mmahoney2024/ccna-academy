@@ -8,6 +8,7 @@ import {
   IconProgress,
   IconSettings,
   IconSubnet,
+  IconTutor,
 } from "@/components/icons";
 
 export interface NavItem {
@@ -25,6 +26,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/flashcards", label: "Flashcards", Icon: IconFlashcards, upcoming: true },
   { href: "/subnetting", label: "Subnetting", Icon: IconSubnet },
   { href: "/cli", label: "CLI Lab", Icon: IconCli },
+  { href: "/tutor", label: "AI Tutor", Icon: IconTutor },
   { href: "/progress", label: "Progress", Icon: IconProgress },
   { href: "/settings", label: "Settings", Icon: IconSettings },
 ];
