@@ -1,0 +1,371 @@
+// CCNA Academy — data model (Milestone 2)
+//
+// Portability note: the datasource is SQLite by default and PostgreSQL-ready
+// via a single provider swap (see .env.example). To keep the schema identical
+// across both providers, this file deliberately avoids features SQLite does not
+// support:
+//   * No native `enum` types — enum-like columns are `String` with the allowed
+//     values documented inline. Application code owns validation (packages/core).
+//   * No native `Json` columns — structured blobs are stored as JSON-encoded
+//     `String` (fields suffixed `Json`). This also keeps progress export/import
+//     a plain string copy regardless of provider.
+// When migrating to Postgres these can be upgraded to native enum/jsonb later.
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ---------------------------------------------------------------------------
+// User & account
+// ---------------------------------------------------------------------------
+
+/// A learner account. Auth (Milestone 3) builds on this; passwordHash is
+/// nullable so OAuth-only accounts slot in later without a schema change.
+model User {
+  id           String  @id @default(cuid())
+  email        String  @unique
+  displayName  String?
+  passwordHash String?
+  /// Access role. Values: "user" | "admin".
+  role         String  @default("user")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  settings           Settings?
+  attempts           Attempt[]
+  studySessions      StudySession[]
+  flashcards         Flashcard[]
+  bookmarks          Bookmark[]
+  achievements       Achievement[]
+  performanceMetrics PerformanceMetric[]
+
+  @@index([email])
+}
+
+/// One row per user. Catch-all app preferences live in preferencesJson so new
+/// toggles don't require migrations.
+model Settings {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// "light" | "dark" | "system"
+  theme            String  @default("system")
+  reducedMotion    Boolean @default(false)
+  cliHintsEnabled  Boolean @default(true)
+  dailyGoal        Int     @default(20)
+  examTimeLimitMin Int     @default(120)
+  /// JSON-encoded object of additional preferences.
+  preferencesJson  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Topic taxonomy (CCNA 200-301 blueprint)
+// ---------------------------------------------------------------------------
+
+/// Self-referential exam blueprint tree: domains (level 0) → subtopics
+/// (level 1) → sub-subtopics (level 2). `weight` is the exam percentage and is
+/// only set on domains. `code` mirrors Cisco's numbering ("1.0", "1.1",
+/// "1.1.a") and is the stable upsert key for the seed.
+model Topic {
+  id          String  @id @default(cuid())
+  code        String  @unique
+  title       String
+  description String?
+  /// 0 = domain, 1 = subtopic, 2 = sub-subtopic.
+  level       Int
+  /// Display/sort order among siblings.
+  order       Int     @default(0)
+  /// Exam domain weight as a percentage (e.g. 25.0). Domains only; else null.
+  weight      Float?
+  examCode    String? // e.g. "200-301"
+  blueprintVersion String? // e.g. "1.1"
+
+  parentId String?
+  parent   Topic?  @relation("TopicHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children Topic[] @relation("TopicHierarchy")
+
+  questions          Question[]
+  flashcards         Flashcard[]
+  bookmarks          Bookmark[]
+  attempts           Attempt[]
+  studySessions      StudySession[]
+  performanceMetrics PerformanceMetric[]
+
+  @@index([parentId])
+  @@index([level])
+}
+
+// ---------------------------------------------------------------------------
+// Questions & answers
+// ---------------------------------------------------------------------------
+
+/// A question. Two kinds:
+///   * AUTHORED   — static content; correct answers live in the Answer table.
+///   * GENERATED  — a parameterized template rendered by a generator in
+///                  packages/core using seeded RNG. generatorKey selects the
+///                  generator, paramsJson supplies inputs, and seed makes
+///                  rendering reproducible. Such rows may have no Answer rows.
+model Question {
+  id String @id @default(cuid())
+
+  topicId String
+  topic   Topic  @relation(fields: [topicId], references: [id], onDelete: Restrict)
+
+  /// "AUTHORED" | "GENERATED"
+  kind   String @default("AUTHORED")
+  /// Presentation/answer format. Values: "MCQ_SINGLE" | "MCQ_MULTI" |
+  /// "FILL_BLANK" | "DRAG_DROP" | "CLI" | "SIMLET".
+  format String @default("MCQ_SINGLE")
+
+  /// Question stem. For GENERATED questions this may be a template string.
+  prompt      String
+  explanation String?
+  /// 1 (easiest) – 5 (hardest).
+  difficulty  Int     @default(3)
+  isActive    Boolean @default(true)
+  /// Provenance, e.g. "authored" or the generator name. Never Cisco material.
+  source      String?
+
+  // Generator fields (null for AUTHORED questions).
+  generatorKey    String?
+  /// JSON-encoded generator parameters.
+  generatorParamsJson String?
+  /// Seed for reproducible RNG. Stored as String to allow opaque/large seeds.
+  seed            String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  answers   Answer[]
+  attempts  Attempt[]
+  flashcards Flashcard[]
+  bookmarks Bookmark[]
+
+  @@index([topicId])
+  @@index([kind])
+  @@index([generatorKey])
+  @@index([isActive])
+}
+
+/// A candidate answer for an AUTHORED question.
+model Answer {
+  id         String   @id @default(cuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  text        String
+  isCorrect   Boolean @default(false)
+  explanation String?
+  order       Int     @default(0)
+
+  @@index([questionId])
+}
+
+// ---------------------------------------------------------------------------
+// Sessions & attempts (feed the exam engine + analytics)
+// ---------------------------------------------------------------------------
+
+/// A study or exam session. Aggregate results are denormalized onto the row so
+/// results screens and history don't have to re-scan attempts.
+model StudySession {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// "EXAM" | "PRACTICE" | "DAILY20" | "SUBNETTING" | "FLASHCARDS" |
+  /// "ADAPTIVE" | "CLI"
+  mode   String
+  /// "IN_PROGRESS" | "COMPLETED" | "ABANDONED"
+  status String @default("IN_PROGRESS")
+
+  // Optional topic scoping (e.g. a single-domain practice set).
+  topicId String?
+  topic   Topic?  @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+  durationMs  Int?
+  timeLimitMs Int?
+
+  totalQuestions Int?
+  correctCount   Int?
+  scorePct       Float?
+  passed         Boolean?
+
+  /// JSON-encoded session config (topic filters, counts, generator settings).
+  configJson String?
+
+  attempts Attempt[]
+
+  @@index([userId, startedAt])
+  @@index([mode])
+  @@index([status])
+  @@index([topicId])
+}
+
+/// A single answered question. The unit of record for analytics. Generator
+/// snapshot fields make a GENERATED question's exact rendering reproducible
+/// long after the fact. topicId is denormalized from the question so
+/// weak-topic rollups avoid a join.
+model Attempt {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  studySessionId String?
+  studySession   StudySession? @relation(fields: [studySessionId], references: [id], onDelete: Cascade)
+
+  topicId String?
+  topic   Topic?  @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  /// JSON-encoded array of selected Answer ids (supports multi-select).
+  selectedAnswerIdsJson String?
+  /// Free-text response for CLI / fill-in-the-blank formats.
+  responseText          String?
+
+  isCorrect   Boolean
+  isPartial   Boolean @default(false)
+  /// Fractional credit 0.0–1.0 (multi-select / partial grading).
+  score       Float   @default(0)
+  timeSpentMs Int?
+  flagged     Boolean @default(false)
+
+  // Reproducibility snapshot for GENERATED questions (null otherwise).
+  generatorSeed       String?
+  generatorParamsJson String?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([questionId])
+  @@index([studySessionId])
+  @@index([topicId])
+}
+
+// ---------------------------------------------------------------------------
+// Adaptive learning
+// ---------------------------------------------------------------------------
+
+/// Per-user, per-topic rollup driving weak-topic detection and adaptive
+/// selection. One row per (user, topic). masteryScore is a 0.0–1.0 estimate
+/// maintained by packages/core/adaptive.
+model PerformanceMetric {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  topicId String
+  topic   Topic  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  attempts        Int      @default(0)
+  correct         Int      @default(0)
+  incorrectStreak Int      @default(0)
+  /// 0.0 (weak) – 1.0 (mastered).
+  masteryScore    Float    @default(0)
+  avgTimeMs       Int?
+  lastAttemptAt   DateTime?
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, topicId])
+  @@index([userId, masteryScore])
+}
+
+// ---------------------------------------------------------------------------
+// Flashcards (SM-2 spaced repetition)
+// ---------------------------------------------------------------------------
+
+/// A spaced-repetition card. SM-2 fields (easeFactor, intervalDays,
+/// repetitions, dueAt, lapses) are maintained by packages/core/srs. May be
+/// linked to a source Question/Topic or stand alone.
+model Flashcard {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  topicId String?
+  topic   Topic?  @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  questionId String?
+  question   Question? @relation(fields: [questionId], references: [id], onDelete: SetNull)
+
+  front  String
+  back   String
+  source String?
+
+  // SM-2 scheduling state.
+  easeFactor     Float     @default(2.5)
+  intervalDays   Int       @default(0)
+  repetitions    Int       @default(0)
+  lapses         Int       @default(0)
+  dueAt          DateTime  @default(now())
+  lastReviewedAt DateTime?
+  /// "NEW" | "LEARNING" | "REVIEW" | "SUSPENDED"
+  status         String    @default("NEW")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, dueAt])
+  @@index([userId, status])
+  @@index([topicId])
+}
+
+// ---------------------------------------------------------------------------
+// Bookmarks & achievements
+// ---------------------------------------------------------------------------
+
+/// A saved item for later review. Targets a question or a topic.
+model Bookmark {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  questionId String?
+  question   Question? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  topicId String?
+  topic   Topic?  @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@unique([userId, questionId])
+  @@index([userId])
+  @@index([topicId])
+}
+
+/// A gamification award. `key` identifies the achievement type (e.g.
+/// "FIRST_EXAM", "STREAK_7"). progress/target support in-progress badges.
+model Achievement {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  key         String
+  title       String
+  description String?
+  progress    Int?
+  target      Int?
+  earnedAt    DateTime?
+  /// JSON-encoded extra context.
+  metadataJson String?
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, key])
+  @@index([userId])
+}

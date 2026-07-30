@@ -1,0 +1,19 @@
+{
+  "name": "ccna-academy",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@11.18.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "db:generate": "pnpm --filter @ccna/db generate",
+    "db:migrate": "pnpm --filter @ccna/db migrate",
+    "db:seed": "pnpm --filter @ccna/db seed",
+    "db:reset": "pnpm --filter @ccna/db reset",
+    "db:studio": "pnpm --filter @ccna/db studio"
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0"
+  }
+}
