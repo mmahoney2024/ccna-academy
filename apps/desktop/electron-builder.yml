@@ -1,0 +1,27 @@
+appId: com.ccnaacademy.app
+productName: CCNA Academy
+copyright: CCNA Academy
+
+directories:
+  output: dist
+  buildResources: build
+
+# The shell files. A full offline installer additionally bundles the web app's
+# standalone server output plus the Prisma engine — see README.md for the
+# packaging pipeline (not wired into CI here).
+files:
+  - main.js
+  - preload.js
+  - package.json
+
+win:
+  target:
+    - nsis
+mac:
+  target:
+    - dmg
+  category: public.app-category.education
+linux:
+  target:
+    - AppImage
+  category: Education
