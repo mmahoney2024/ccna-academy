@@ -32,23 +32,44 @@ CCNA_SERVER_CMD="pnpm --filter @ccna/web start" \
 The shell waits for `CCNA_APP_URL` (default `http://localhost:3000`) to respond,
 then loads it. With no `CCNA_SERVER_CMD` it assumes a server is already running.
 
-## Packaging an installer
+## Packaging an offline installer
 
-`pnpm --filter @ccna/desktop dist` runs electron-builder (config in
-`electron-builder.yml`) to produce a Windows NSIS installer, macOS `.dmg`, or
-Linux AppImage.
+The pipeline is wired up:
 
-A fully self-contained offline installer additionally needs to bundle the web
-app's server and its data:
+```bash
+pnpm --filter @ccna/desktop dist
+```
 
-1. Build the web app with `output: "standalone"` (set `DESKTOP_BUILD=1`, which
-   `apps/web/next.config.mjs` reads) to produce `.next/standalone`.
-2. Copy that standalone output plus the Prisma query engine into the desktop
-   `build/` resources, and have `main.js` spawn `node server.js` from there
-   (set `CCNA_SERVER_CMD` accordingly).
-3. Point `DATABASE_URL` at a writable file under the OS user-data directory
-   (`app.getPath('userData')`) and run `prisma migrate deploy` + the seed on
-   first launch so the bundled DB is initialized.
+This runs `scripts/stage.mjs` (assemble the bundle) then electron-builder
+(produce the installer per `electron-builder.yml`: Windows NSIS, macOS `.dmg`,
+or Linux AppImage). `stage.mjs`:
 
-That pipeline isn't wired into CI yet — the shell and builder config are in
-place; steps 1–3 are the remaining packaging work.
+1. Builds the web app with `output: "standalone"` (`DESKTOP_BUILD=1`, read by
+   `apps/web/next.config.mjs`) → `.next/standalone`.
+2. Stages `build/server/` from the standalone output plus the static assets,
+   `public/`, and the Prisma query engine.
+3. Migrates + seeds `packages/db/prisma/dev.db` and copies it to
+   `build/template.db`.
+
+At runtime (`app.isPackaged`), `main.js` copies `template.db` into a writable
+file under the OS user-data directory on first launch, sets `DATABASE_URL` at
+it, and spawns the bundled `server.js` via Electron-as-Node — so the app runs
+fully offline against a local database.
+
+### ⚠️ Build requirement: symlink privileges
+
+`next build --output standalone` traces pnpm's `node_modules` by creating
+**symlinks**. On Windows that needs elevated privilege — you'll otherwise see:
+
+```
+EPERM: operation not permitted, symlink ... node_modules/react
+```
+
+Fix it by enabling **Developer Mode** (Settings → Privacy & security → For
+developers) or running an elevated shell — or build the installer on
+**macOS/Linux**, where symlinks need no special privilege.
+
+> This is why the staged bundle / installer could not be produced in the
+> original OneDrive Windows dev environment (no symlink privilege there). The
+> dev-mode shell and the runtime DB-relocation model are verified; the
+> standalone bundle + installer must be built on a symlink-capable machine.

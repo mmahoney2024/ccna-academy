@@ -6,13 +6,20 @@ directories:
   output: dist
   buildResources: build
 
-# The shell files. A full offline installer additionally bundles the web app's
-# standalone server output plus the Prisma engine — see README.md for the
-# packaging pipeline (not wired into CI here).
+# The shell files.
 files:
   - main.js
   - preload.js
   - package.json
+
+# The offline app bundle staged by scripts/stage.mjs — the Next standalone
+# server and a pre-seeded template database. main.js reads these from
+# process.resourcesPath at runtime.
+extraResources:
+  - from: build/server
+    to: server
+  - from: build/template.db
+    to: template.db
 
 win:
   target:

@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "cross-env CCNA_APP_URL=http://localhost:3000 electron .",
     "start": "electron .",
-    "dist": "electron-builder"
+    "stage": "node scripts/stage.mjs",
+    "dist": "node scripts/stage.mjs && electron-builder"
   },
   "devDependencies": {
     "cross-env": "^7.0.3",
