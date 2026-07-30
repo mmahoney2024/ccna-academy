@@ -1,12 +1,23 @@
-import { ComingSoon } from "@/components/coming-soon";
+import { prisma } from "@/lib/db";
+import { PageHeader } from "@/components/ui";
+import { PracticeSetup } from "@/components/practice/practice-setup";
 
-export default function PracticePage() {
+export const dynamic = "force-dynamic";
+
+export default async function PracticePage() {
+  const domains = await prisma.topic.findMany({
+    where: { level: 0 },
+    orderBy: { order: "asc" },
+    select: { code: true, title: true },
+  });
+
   return (
-    <ComingSoon
-      title="Practice"
-      subtitle="Topic-focused question sets with instant feedback."
-      milestone="Milestone 6 · Question engine"
-      description="Adaptive practice sets built from authored questions and seeded generators land with the question engine."
-    />
+    <>
+      <PageHeader
+        title="Practice"
+        subtitle="Adaptive question sets with instant feedback."
+      />
+      <PracticeSetup domains={domains} />
+    </>
   );
 }

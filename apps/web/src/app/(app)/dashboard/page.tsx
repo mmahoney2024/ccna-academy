@@ -65,14 +65,15 @@ export default async function DashboardPage() {
                 Ready to start?
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Take a timed exam to get your first score across the six domains.
+                Start an adaptive practice set — it targets your weakest topics
+                and updates your mastery as you go.
               </p>
             </div>
             <Link
-              href="/exam"
+              href="/practice"
               className="inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              Start an exam
+              Start practicing
             </Link>
           </div>
         </Card>

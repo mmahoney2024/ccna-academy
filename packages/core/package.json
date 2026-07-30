@@ -11,7 +11,8 @@
     "./exam-engine": "./src/exam-engine/index.ts",
     "./rng": "./src/rng/index.ts",
     "./subnetting": "./src/subnetting/index.ts",
-    "./question-engine": "./src/question-engine/index.ts"
+    "./question-engine": "./src/question-engine/index.ts",
+    "./adaptive": "./src/adaptive/index.ts"
   },
   "scripts": {
     "test": "vitest run",
